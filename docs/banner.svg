@@ -1,56 +1,102 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="banner-title banner-desc">
-  <title id="banner-title">truquini</title>
-  <desc id="banner-desc">Bóveda de credenciales cifrada en el navegador</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="390" viewBox="0 0 1280 390" role="img" aria-labelledby="title desc">
+  <title id="title">truquini — tu bóveda digital privada</title>
+  <desc id="desc">Diseño tecnológico con un panel de organización de cuentas y una bóveda cifrada en el navegador.</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#070b14"/>
-      <stop offset="0.55" stop-color="#0d1b2a"/>
-      <stop offset="1" stop-color="#0b2a4a"/>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07111f"/>
+      <stop offset="0.56" stop-color="#0b1830"/>
+      <stop offset="1" stop-color="#102d4a"/>
     </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#22d3ee"/>
-      <stop offset="1" stop-color="#3b82f6"/>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#67e8f9"/>
+      <stop offset="1" stop-color="#38bdf8"/>
     </linearGradient>
-    <linearGradient id="shield" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0ea5e9" stop-opacity="0.28"/>
-      <stop offset="1" stop-color="#2563eb" stop-opacity="0.08"/>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#172b45" stop-opacity=".97"/>
+      <stop offset="1" stop-color="#0b1729" stop-opacity=".98"/>
     </linearGradient>
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M40 0H0V40" fill="none" stroke="#94a3b8" stroke-opacity="0.08" stroke-width="1"/>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" fill="none" stroke="#a5c8e8" stroke-opacity=".055" stroke-width="1"/>
     </pattern>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="16" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
   </defs>
 
-  <rect width="1280" height="320" rx="28" fill="url(#bg)"/>
-  <rect width="1280" height="320" rx="28" fill="url(#grid)"/>
-  <circle cx="1100" cy="40" r="180" fill="#0ea5e9" opacity="0.12"/>
-  <circle cx="120" cy="300" r="160" fill="#3b82f6" opacity="0.10"/>
+  <rect width="1280" height="390" rx="30" fill="url(#background)"/>
+  <rect width="1280" height="390" rx="30" fill="url(#grid)"/>
+  <circle cx="1020" cy="20" r="240" fill="#0ea5e9" opacity=".09"/>
+  <circle cx="305" cy="420" r="270" fill="#6366f1" opacity=".08"/>
+  <path d="M50 316H530" stroke="#38bdf8" stroke-opacity=".22"/>
 
-  <g transform="translate(64,78)">
-    <rect x="0" y="0" width="112" height="112" rx="26" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.35"/>
-    <path d="M38 50V38a18 18 0 0 1 36 0v12" fill="none" stroke="url(#accent)" stroke-width="8" stroke-linecap="round"/>
-    <rect x="28" y="50" width="56" height="42" rx="10" fill="url(#accent)"/>
-    <circle cx="56" cy="68" r="6" fill="#0f172a"/>
-    <rect x="53" y="71" width="6" height="12" rx="3" fill="#0f172a"/>
-  </g>
+  <g font-family="Inter, Segoe UI, Arial, sans-serif">
+    <g transform="translate(66 74)">
+      <rect width="70" height="70" rx="21" fill="#0d2036" stroke="#67e8f9" stroke-opacity=".45"/>
+      <path d="M25 32v-7a10 10 0 0 1 20 0v7" fill="none" stroke="url(#cyan)" stroke-width="4" stroke-linecap="round"/>
+      <rect x="19" y="31" width="32" height="25" rx="7" fill="url(#cyan)"/>
+      <circle cx="35" cy="41" r="3" fill="#082039"/>
+      <path d="M35 44v5" stroke="#082039" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <text x="66" y="190" font-size="66" font-weight="800" letter-spacing="-2.5" fill="#f8fafc">truquini</text>
+    <text x="69" y="229" font-size="23" font-weight="500" fill="#c6d6e8">Tu bóveda digital, con orden y privacidad.</text>
+    <text x="69" y="265" font-size="16" fill="#91a8c1">Correos · cuentas · contraseñas · relaciones</text>
 
-  <text x="208" y="142" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="76" font-weight="800" letter-spacing="-2" fill="#f8fafc">truquini</text>
-  <text x="210" y="186" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" fill="#cbd5e1">Bóveda de credenciales cifrada en el navegador</text>
+    <g transform="translate(69 292)" font-size="13" font-weight="700">
+      <rect width="137" height="34" rx="17" fill="#08334a" stroke="#38bdf8" stroke-opacity=".45"/>
+      <circle cx="18" cy="17" r="4" fill="#67e8f9"/>
+      <text x="31" y="22" fill="#b9f3ff">CIFRADO LOCAL</text>
+      <rect x="149" width="128" height="34" rx="17" fill="#142a3d" stroke="#4ade80" stroke-opacity=".35"/>
+      <circle cx="167" cy="17" r="4" fill="#4ade80"/>
+      <text x="180" y="22" fill="#c3f8d2">ZERO-KNOWLEDGE</text>
+    </g>
 
-  <g font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="600">
-    <rect x="210" y="218" width="150" height="36" rx="18" fill="#0ea5e9" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.45"/>
-    <text x="285" y="242" text-anchor="middle" fill="#7dd3fc">AES-256-GCM</text>
-    <rect x="374" y="218" width="156" height="36" rx="18" fill="#22c55e" fill-opacity="0.12" stroke="#4ade80" stroke-opacity="0.4"/>
-    <text x="452" y="242" text-anchor="middle" fill="#86efac">Zero-knowledge</text>
-    <rect x="544" y="218" width="190" height="36" rx="18" fill="#8b5cf6" fill-opacity="0.14" stroke="#a78bfa" stroke-opacity="0.4"/>
-    <text x="639" y="242" text-anchor="middle" fill="#c4b5fd">Auto-bloqueo 15 min</text>
-  </g>
+    <g transform="translate(635 45)">
+      <rect width="580" height="300" rx="20" fill="url(#panel)" stroke="#8cc8ed" stroke-opacity=".24"/>
+      <path d="M0 57H580" stroke="#8cc8ed" stroke-opacity=".15"/>
+      <circle cx="27" cy="28" r="5" fill="#fb7185"/>
+      <circle cx="46" cy="28" r="5" fill="#fbbf24"/>
+      <circle cx="65" cy="28" r="5" fill="#4ade80"/>
+      <text x="88" y="33" font-size="13" font-weight="600" fill="#d5e7f7">PANEL DE LA BÓVEDA</text>
+      <rect x="28" y="78" width="138" height="196" rx="13" fill="#0a1627" stroke="#84bde3" stroke-opacity=".12"/>
+      <text x="43" y="104" font-size="11" font-weight="700" letter-spacing="1" fill="#6f91ae">ORGANIZACIÓN</text>
+      <rect x="39" y="118" width="116" height="31" rx="8" fill="#123750"/>
+      <circle cx="54" cy="133" r="5" fill="#67e8f9"/>
+      <text x="67" y="137" font-size="12" fill="#dcf7ff">Correos</text>
+      <circle cx="54" cy="169" r="5" fill="#a78bfa"/>
+      <text x="67" y="173" font-size="12" fill="#d3d9e8">Cuentas</text>
+      <circle cx="54" cy="205" r="5" fill="#4ade80"/>
+      <text x="67" y="209" font-size="12" fill="#d3d9e8">Categorías</text>
+      <circle cx="54" cy="241" r="5" fill="#fbbf24"/>
+      <text x="67" y="245" font-size="12" fill="#d3d9e8">Relaciones</text>
 
-  <g transform="translate(940,50)">
-    <path d="M110 0 L210 38 V128 C210 188 166 226 110 250 C54 226 10 188 10 128 V38 Z" fill="url(#shield)" stroke="url(#accent)" stroke-width="3"/>
-    <path d="M110 22 L190 52 V128 C190 176 155 207 110 228 C65 207 30 176 30 128 V52 Z" fill="#07111f" fill-opacity="0.55"/>
-    <circle cx="110" cy="118" r="28" fill="none" stroke="#38bdf8" stroke-width="6"/>
-    <circle cx="110" cy="118" r="10" fill="#38bdf8"/>
-    <rect x="104" y="126" width="12" height="34" rx="6" fill="#38bdf8"/>
-    <path d="M78 78h64" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>
+      <rect x="184" y="78" width="368" height="42" rx="10" fill="#0a1627" stroke="#84bde3" stroke-opacity=".14"/>
+      <circle cx="205" cy="99" r="6" fill="none" stroke="#7d9ab4" stroke-width="2"/>
+      <path d="m209 103 5 5" stroke="#7d9ab4" stroke-width="2" stroke-linecap="round"/>
+      <text x="224" y="104" font-size="12" fill="#829bb3">Buscar cuenta, correo o categoría...</text>
+
+      <g font-size="12">
+        <rect x="184" y="133" width="368" height="55" rx="10" fill="#10243a" stroke="#75bde6" stroke-opacity=".14"/>
+        <rect x="197" y="145" width="31" height="31" rx="9" fill="#123d56"/>
+        <text x="212.5" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#8ceaff">G</text>
+        <text x="241" y="154" font-weight="700" fill="#e5f1fa">Google</text>
+        <text x="241" y="173" fill="#91a8c1">carlos.personal@…</text>
+        <rect x="462" y="149" width="75" height="23" rx="11.5" fill="#123750"/>
+        <text x="499" y="165" text-anchor="middle" font-size="10" fill="#9feaff">PERSONAL</text>
+
+        <rect x="184" y="197" width="368" height="55" rx="10" fill="#10243a" stroke="#75bde6" stroke-opacity=".14"/>
+        <rect x="197" y="209" width="31" height="31" rx="9" fill="#26305a"/>
+        <text x="212.5" y="230" text-anchor="middle" font-size="14" font-weight="700" fill="#c4b5fd">M</text>
+        <text x="241" y="218" font-weight="700" fill="#e5f1fa">Microsoft</text>
+        <text x="241" y="237" fill="#91a8c1">carlos.trabajo@…</text>
+        <rect x="462" y="213" width="75" height="23" rx="11.5" fill="#26305a"/>
+        <text x="499" y="229" text-anchor="middle" font-size="10" fill="#d2c8ff">TRABAJO</text>
+      </g>
+      <g transform="translate(184 269)" font-size="10" font-weight="700" fill="#a6c2d9">
+        <circle cx="5" cy="5" r="4" fill="#4ade80"/>
+        <text x="16" y="9">CIFRADO ACTIVO</text>
+        <text x="368" y="9" text-anchor="end" fill="#6f91ae">PBKDF2 · AES-256-GCM</text>
+      </g>
+    </g>
   </g>
 </svg>

@@ -1,158 +1,132 @@
 <div align="center">
-  <img src="docs/banner.svg" alt="truquini: bóveda de credenciales cifrada en el navegador" width="100%">
+  <img src="docs/banner.svg" alt="Truquini — bóveda digital privada para organizar accesos" width="100%">
 
   <br><br>
 
-  [![Fases 1 y 2](https://img.shields.io/badge/estado-fases%201%20y%202-2ea043?style=for-the-badge)](#fases-1-y-2)
-  [![Tests](https://img.shields.io/badge/tests-19%2F19-2ea043?style=for-the-badge)](#pruebas)
-  [![Node](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](#inicio-rápido)
-  [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](#stack)
-  [![AES-256-GCM](https://img.shields.io/badge/AES--256--GCM-0f172a?style=for-the-badge)](#seguridad)
+  [![Node.js](https://img.shields.io/badge/Node.js-20%2B-22c55e?style=for-the-badge&logo=nodedotjs&logoColor=white)](#inicio-rápido)
+  [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](#tecnologías)
+  [![Cifrado](https://img.shields.io/badge/AES--256--GCM-cifrado%20en%20el%20cliente-06b6d4?style=for-the-badge)](#cómo-protege-tus-datos)
 
-  <p><strong>Tu bóveda de contraseñas, cifrada antes de salir del navegador.</strong><br>
-  El servidor guarda un blob cifrado. La contraseña maestra nunca viaja.</p>
+  <p><strong>Todos tus accesos, correos y relaciones en una bóveda clara.</strong><br>
+  Cifrado en tu navegador. Una interfaz preparada para mantener orden incluso con decenas de correos.</p>
 
-  [¿Qué es?](#qué-es-truquini) · [Arquitectura](#arquitectura) · [Inicio rápido](#inicio-rápido) · [Seguridad](#seguridad) · [API](#api) · [Despliegue](#despliegue)
+  [Explorar](#truquini) · [Organización](#un-sistema-para-tus-cuentas) · [Seguridad](#cómo-protege-tus-datos) · [Instalar](#inicio-rápido) · [Desplegar](#despliegue)
 </div>
 
 ---
 
-> [!IMPORTANT]
-> **Modelo zero-knowledge:** la contraseña maestra y la clave derivada viven solo en el navegador. El backend recibe `salt`, `iv`, `data` y metadatos públicos del KDF; nunca recibe el secreto.
+## Truquini
 
-## ¿Qué es truquini?
+Truquini es una bóveda personal para organizar contraseñas y saber **qué correo está asociado a cada cuenta**. El contenido de la bóveda se cifra en el navegador antes de guardarse. La API almacena únicamente el paquete cifrado y los datos técnicos necesarios para gestionarlo.
 
-**truquini** es una bóveda personal de credenciales que cifra todo en el cliente con **AES-256-GCM** antes de enviarlo a la API. El backend es deliberadamente "ciego": almacena ciphertext y versiones, pero no puede leer tus contraseñas.
+Está pensada para que una colección grande —por ejemplo, alrededor de 50 correos— siga siendo navegable mediante búsqueda, filtros, categorías y relaciones entre registros, en lugar de convertirse en una lista difícil de mantener.
 
-| Módulo | Qué resuelve |
+> **Principio de privacidad:** la contraseña maestra y la clave de cifrado no se envían a la API.
+
+## Un sistema para tus cuentas
+
+La interfaz web activa agrupa las herramientas de la bóveda en una navegación lateral. La búsqueda, los filtros y las vistas ayudan a pasar de una colección amplia a la cuenta que necesitas.
+
+| Necesidad | Organización en Truquini |
 |---|---|
-| 🔐 **Cifrado en origen** | La contraseña maestra se usa en el navegador para derivar la clave; nunca se envía al servidor. |
-| 🧬 **KDF versionado** | Bóvedas nuevas con PBKDF2 a 600.000 iteraciones; las antiguas se abren con sus parámetros y se migran al desbloquear. |
-| 🕒 **Auto-bloqueo** | Tras 15 minutos de inactividad se limpian la clave, el DOM y los datos sensibles de la memoria. |
-| ⚔️ **Sin sobrescrituras** | Cada guardado exige `baseVersion`. Si otra pestaña/dispositivo guardó antes, la API responde `409` y no pisa cambios. |
-| 📦 **Autosave serializado** | Los guardados se encolan para que una respuesta lenta no reemplace una versión más nueva. |
-| 🛡️ **Superficie mínima** | Helmet, CORS restringido, cookies `httpOnly`, límites por IP y `Cache-Control: no-store` en la API. |
-| 📉 **Sincronización eficiente** | Los cambios cercanos se agrupan en una sola escritura; los recursos estáticos usan caché del navegador. |
-| ⚡ **Interfaz fluida** | El grafo, las recomendaciones y el buscador evitan recorridos y repintados repetidos. |
-| 🧭 **Organización clara** | Accesos, correos vinculados, visualizaciones y herramientas se agrupan en una navegación lateral. |
+| Encontrar un acceso rápido | Buscar y recorrer una lista compacta ordenada alfabéticamente. |
+| Saber qué email usa una cuenta | Vincular cuentas con correos y filtrar por vinculadas o sin vincular. |
+| Entender cómo se relacionan los registros | Consultar la vista de árbol y el grafo de relaciones. |
+| Mantener la colección legible | Agrupar y navegar por categorías desde la interfaz. |
+| Detectar oportunidades de orden | Revisar recomendaciones y tareas disponibles en la bóveda. |
 
-## Stack
+### Una colección grande, con estructura
 
-| Capa | Tecnologías |
+```mermaid
+flowchart TD
+    Vault["Bóveda"] --> Emails["Correos"]
+    Vault --> Accounts["Cuentas y accesos"]
+    Vault --> Categories["Categorías"]
+    Emails --> Links["Relaciones correo ↔ cuenta"]
+    Accounts --> Links
+    Links --> Views["Búsqueda · filtros · árbol · grafo"]
+```
+
+Para una colección de cerca de 50 correos, conviene asignar nombres reconocibles, registrar las relaciones con cuentas y usar categorías consistentes. Así puedes responder preguntas prácticas como “¿con qué email abrí esta cuenta?” o “¿qué servicios siguen asociados a este correo?”.
+
+## Recorrido visual
+
+| Vista | Para qué sirve |
 |---|---|
-| **Frontend** | HTML5, CSS3, JavaScript, Web Crypto API, D3.js |
-| **Backend** | Node.js ≥ 20, Express 5, TypeScript 5.7 |
-| **Datos** | Drizzle ORM + SQLite (local) / Neon Postgres (producción) |
-| **Seguridad** | PBKDF2-HMAC-SHA256, AES-256-GCM, bcrypt, JWT, Helmet |
-| **Despliegue** | Render + Neon, con el frontend servido por la misma API |
+| **Lista y búsqueda** | Acceso directo a credenciales y filtrado de la colección. |
+| **Relaciones** | Explorar conexiones entre correos y cuentas mediante árbol o grafo. |
+| **Categorías** | Separar tipos de servicios para reducir ruido al navegar. |
+| **Recomendaciones y tareas** | Apoyar el mantenimiento y la revisión de la bóveda. |
 
-## Arquitectura
+## Cómo protege tus datos
 
 ```mermaid
 flowchart LR
-    subgraph Browser["🖥️ Navegador"]
-        direction TB
-        UI["Interfaz web<br/>HTML · CSS · JS"]
-        Master["🔑 Contraseña maestra<br/>solo en memoria"]
-        KDF["PBKDF2-HMAC-SHA256<br/>600.000 iteraciones"]
-        AES["AES-256-GCM"]
-        Blob["📦 Blob cifrado<br/>salt · iv · data · kdf"]
-
-        UI --> Master --> KDF --> AES --> Blob
+    subgraph Client["Navegador · zona de cifrado"]
+        Input["Contraseña maestra"] --> KDF["PBKDF2-HMAC-SHA256"]
+        KDF --> Encrypt["AES-256-GCM"]
+        Encrypt --> Cipher["Blob cifrado"]
     end
-
-    subgraph Server["⚙️ API"]
-        direction TB
-        Express["Express 5 + TypeScript"]
-        Auth["🔐 Auth<br/>bcrypt + JWT"]
-        Vault["🗄️ /api/vault<br/>baseVersion + 409"]
-
-        Express --> Auth
-        Express --> Vault
-    end
-
-    DB[("SQLite local<br/>o Neon Postgres")]
-
-    Blob -- "HTTPS" --> Vault
-    Auth --> DB
-    Vault --> DB
+    Cipher -->|"HTTPS"| API["API Truquini"]
+    API --> DB[("SQLite local / Neon")]
 ```
 
-La frontera de confianza termina en el navegador. La contraseña maestra **no cruza** la conexión HTTPS: solo viaja el blob cifrado y la metadata necesaria para descifrarlo en el cliente.
+La API no puede descifrar la bóveda. Cada guardado incluye una versión base: si otro dispositivo guardó primero, la API devuelve `409 Conflict` y evita sobrescribir silenciosamente una versión más reciente.
 
-### Flujo de guardado y conflictos
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor U as Usuario
-    participant F as Frontend
-    participant A as API
-    participant D as Base de datos
-
-    U->>F: Edita una credencial
-    F->>F: Cifra con AES-256-GCM
-    F->>A: PUT /api/vault (blob + baseVersion)
-    A->>D: Upsert condicional por versión
-
-    alt Versión vigente
-        D-->>A: Nueva versión
-        A-->>F: 200 (version, updatedAt)
-        F-->>U: Guardado confirmado
-    else Otra pestaña guardó antes
-        D-->>A: Sin filas afectadas
-        A-->>F: 409 (version actual)
-        F-->>U: Conserva copia local y ofrece recargar
-    end
-```
-
-## Seguridad
-
-| Capa | Implementación |
+| Protección | Implementación |
 |---|---|
-| **Cifrado** | AES-256-GCM en Web Crypto, con IV aleatorio por operación. |
-| **Derivación** | PBKDF2-HMAC-SHA256: 600.000 iteraciones para bóvedas nuevas; 310.000 para el formato legado. |
-| **Contraseña maestra** | Mínimo 12 caracteres y máximo 256; se limpia del DOM al desbloquear. |
-| **Login** | bcrypt con coste 12; límite de 72 bytes; comparación dummy para usuarios inexistentes. |
-| **Sesión** | JWT HS256 en cookie `httpOnly`, `Secure` en producción y `SameSite=Strict`. |
-| **Concurrencia** | `baseVersion` obligatorio y upsert atómico; conflicto = `409` sin sobrescribir. |
-| **Autosave** | Cola serializada y espera de guardados pendientes antes de bloquear. |
-| **Cabeceras** | Helmet, CORS restringido a `FRONTEND_ORIGIN` y `no-store` en `/api` e `index.html`. |
+| Cifrado de bóveda | AES-256-GCM mediante Web Crypto API; IV aleatorio por operación. |
+| Derivación de clave | PBKDF2-HMAC-SHA256, 600.000 iteraciones en bóvedas nuevas. |
+| Compatibilidad | Las bóvedas legadas conservan sus parámetros y se migran al desbloquear. |
+| Sesión de aplicación | bcrypt para contraseña de acceso y JWT en cookie `httpOnly`. |
+| Bloqueo | Auto-bloqueo tras 15 minutos de inactividad. |
+| Guardado | Autosave serializado y control optimista por `baseVersion`. |
+| API | Helmet, CORS restringido, rate limiting y `Cache-Control: no-store`. |
 
 > [!CAUTION]
-> **No hay recuperación de contraseña maestra.** Si la pierdes, el blob cifrado no se puede descifrar. Guarda una copia segura de la contraseña y del archivo `.vault` exportado.
+> No existe recuperación de la contraseña maestra. Si la pierdes, no será posible descifrar la bóveda. Conserva la contraseña y una exportación `.vault` en un lugar seguro.
 
 > [!WARNING]
-> **Frontend y API deben compartir origen.** La cookie usa `SameSite=Strict`; si sirves el frontend desde otro dominio, la sesión no viajará. Para este proyecto, usa `vault-api/public/` servido por la misma API.
+> El frontend canónico y la API se sirven desde el mismo origen para que funcione la cookie `SameSite=Strict`. Despliega `vault-api/`; `html5/` y `Otros/` son versiones anteriores.
+
+## Tecnologías
+
+| Área | Tecnologías |
+|---|---|
+| Interfaz | HTML, CSS, JavaScript, Web Crypto API y D3.js |
+| API | Node.js ≥ 20, Express 5 y TypeScript 5.7 |
+| Persistencia | Drizzle ORM, SQLite local y Neon Postgres en producción |
+| Seguridad | PBKDF2, AES-256-GCM, bcrypt, JWT y Helmet |
+| Hosting | Render + Neon; frontend servido por la misma API |
 
 ## Inicio rápido
 
 ### Requisitos
 
-- **Node.js ≥ 20** y npm.
+- Node.js 20 o superior y npm.
 - Git.
-- Opcional para producción: una base Neon Postgres.
+- Neon Postgres solo si se configurará una instancia de producción.
 
-### 1. Clona e instala
+### 1. Instalar
 
 ```bash
 git clone https://github.com/cponce123com-create/truquini.git
 cd truquini/vault-api
 cp .env.example .env
-npm install
+npm ci --include=dev
 ```
 
-En Windows puedes usar `Copy-Item .env.example .env`.
+En Windows, reemplaza `cp` por `Copy-Item`.
 
-### 2. Configura el entorno
+### 2. Configurar
 
-Genera un secreto para `JWT_SECRET`:
+Genera un secreto para firmar las sesiones:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
 ```
 
-Edita `vault-api/.env` y revisa, como mínimo:
+Configura `vault-api/.env`:
 
 ```env
 NODE_ENV=development
@@ -163,30 +137,30 @@ TRUST_PROXY=1
 PORT=3000
 ```
 
-Para crear el primer usuario, pon temporalmente `ALLOW_REGISTRATION=true`. Después vuelve a `false` y reinicia la API.
+Activa `ALLOW_REGISTRATION=true` solo para crear el usuario inicial. Luego restablécelo a `false` y reinicia la API.
 
-### 3. Prepara la base y arranca
+### 3. Preparar y arrancar
 
 ```bash
 npm run db:push
 npm run dev
 ```
 
-Abre **http://localhost:3000**. La base SQLite local se crea en `vault-api/vault.db` y está ignorada por Git.
+Abre [http://localhost:3000](http://localhost:3000). SQLite crea `vault-api/vault.db`, que está excluida de Git.
 
 ## API
 
-| Método | Endpoint | Auth | Descripción |
+| Método | Endpoint | Auth | Uso |
 |---|---|---|---|
-| `POST` | `/api/auth/register` | — | Crea un usuario si `ALLOW_REGISTRATION=true`. |
-| `POST` | `/api/auth/login` | — | Inicia sesión y establece la cookie `token`. |
-| `POST` | `/api/auth/logout` | — | Limpia la cookie de sesión. |
-| `GET` | `/api/auth/me` | 🔒 | Devuelve el usuario autenticado. |
-| `GET` | `/api/vault` | 🔒 | Devuelve `{ salt, iv, data, kdf, version, updatedAt }` o `404`. |
-| `PUT` | `/api/vault` | 🔒 | Crea o actualiza el blob cifrado. |
-| `GET` | `/health` | — | Comprueba que la API está viva. |
+| `POST` | `/api/auth/register` | — | Crear un usuario mientras `ALLOW_REGISTRATION=true`. |
+| `POST` | `/api/auth/login` | — | Iniciar sesión y establecer la cookie `token`. |
+| `POST` | `/api/auth/logout` | — | Cerrar sesión y limpiar la cookie. |
+| `GET` | `/api/auth/me` | 🔒 | Consultar el usuario autenticado. |
+| `GET` | `/api/vault` | 🔒 | Obtener metadata y blob cifrado, o `404`. |
+| `PUT` | `/api/vault` | 🔒 | Crear o actualizar el blob con control de versión. |
+| `GET` | `/health` | — | Comprobar que la API responde. |
 
-`PUT /api/vault` requiere `baseVersion`:
+Ejemplo de cuerpo para `PUT /api/vault`:
 
 ```json
 {
@@ -198,47 +172,42 @@ Abre **http://localhost:3000**. La base SQLite local se crea en `vault-api/vault
 }
 ```
 
-- `baseVersion: 0` crea una bóveda nueva.
-- Si la versión no coincide, la API responde **409** con `{ error, version, updatedAt }` y **no modifica** el blob.
-- `kdf` es metadata pública; las filas antiguas con `kdf = NULL` se interpretan como PBKDF2 legado.
+- `baseVersion: 0` crea una bóveda.
+- Para actualizar, envía la versión que devolvió la lectura anterior.
+- Si hay un conflicto, la API responde `409` con la versión actual y no guarda encima de ella.
+- `kdf` es metadata pública para que el cliente pueda abrir bóvedas creadas con parámetros distintos.
 
-## Estructura del proyecto
+## Estructura del repositorio
 
 ```text
 truquini/
 ├── docs/
-│   └── banner.svg              # Banner del README
+│   └── banner.svg              # Identidad visual de este README
 ├── vault-api/
 │   ├── public/                 # Frontend canónico
-│   │   ├── index.html
-│   │   └── boveda.js
 │   ├── src/
-│   │   ├── db/                 # Esquema y conexión SQLite/Neon
-│   │   ├── middleware/         # JWT y rate limiting
-│   │   ├── routes/             # /api/auth y /api/vault
-│   │   └── tests/              # Vitest + Supertest
+│   │   ├── db/                 # Esquema y conexiones SQLite/Neon
+│   │   ├── middleware/         # Autenticación y rate limiting
+│   │   ├── routes/             # Endpoints de auth y vault
+│   │   └── tests/              # Pruebas de API
 │   ├── .env.example
-│   ├── package.json
-│   └── README.md
-├── html5/                      # Versión legado: no desplegar
-├── Otros/                      # Versión legado: no desplegar
-├── CAMBIOS.md                  # Detalle técnico de las fases 1 y 2
-└── README.md
+│   └── package.json
+├── html5/                      # Frontend legado; no desplegar
+├── Otros/                      # Código legado; no desplegar
+└── CAMBIOS.md                  # Historial técnico de fases
 ```
 
-## Fases 1 y 2
+## Estado del proyecto
 
-| Fase | Estado | Qué incluye |
-|---|---|---|
-| **Fase 1** | ✅ Completada | Contraseña maestra robusta, limpieza al bloquear, autosave serializado, correcciones XSS, upsert con versión y `trust proxy`. |
-| **Fase 2** | ✅ Completada | Auto-bloqueo a los 15 minutos, KDF versionado con migración de bóvedas antiguas y resolución de conflictos con `409`. |
+| Área | Estado documentado |
+|---|---|
+| Seguridad y persistencia | Fases 1 y 2 completadas. |
+| Organización y navegación | Interfaz con búsqueda, filtros, categorías y visualizaciones de relaciones. |
+| Pruebas automatizadas | 19 pruebas reportadas en la suite del proyecto. |
 
-El detalle técnico está en **[CAMBIOS.md](CAMBIOS.md)**.
+El detalle de cambios está en [CAMBIOS.md](CAMBIOS.md). La fase 2 agrega la columna nullable `kdf` a `vault_blobs`; ejecuta `npm run db:push` antes de desplegar un backend con ese cambio.
 
-> [!TIP]
-> La Fase 2 añade la columna nullable `kdf` en `vault_blobs`. Ejecuta `npm run db:push` **antes** de desplegar el backend nuevo.
-
-## Pruebas
+## Pruebas y scripts
 
 ```bash
 cd vault-api
@@ -246,56 +215,40 @@ npm test
 npm run build
 ```
 
-La suite cubre autenticación, carga y actualización de la bóveda, metadata KDF, conflictos `409`, `baseVersion` obligatorio y límites de payload.
-
-| Comando | Resultado esperado |
+| Comando | Función |
 |---|---|
-| `npm test` | **19/19 tests** con Vitest + Supertest |
-| `npm run build` | Compilación TypeScript sin errores |
+| `npm run dev` | Iniciar la API con recarga en caliente. |
+| `npm run build` | Compilar TypeScript a `dist/`. |
+| `npm start` | Ejecutar la API compilada. |
+| `npm run db:push` | Sincronizar el esquema con la base de datos. |
+| `npm run db:generate` | Generar migraciones de Drizzle. |
+| `npm run db:migrate` | Aplicar migraciones existentes. |
+| `npm test` | Ejecutar Vitest una vez. |
+| `npm run test:watch` | Ejecutar Vitest en modo watch. |
 
-## Despliegue
+## Despliegue en Render + Neon
 
-La combinación recomendada es **Render + Neon**, sirviendo el frontend desde la misma API.
+1. Crea una base de datos en [Neon](https://neon.tech) y copia su connection string.
+2. Crea un **Web Service** en [Render](https://render.com) conectado al repositorio.
+3. Usa `vault-api` como **Root Directory**, `npm ci --include=dev && npm run build` como build y `npm start` como start.
+4. Configura `NODE_ENV=production`, `DB_TYPE=neon`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_ORIGIN` y `TRUST_PROXY=1`.
+5. Con el entorno local apuntando a Neon, ejecuta manualmente `npm run db:push`.
+6. Habilita el registro solo durante la creación del usuario inicial y vuelve a desactivarlo inmediatamente.
 
-1. Crea una base en [Neon](https://neon.tech) y copia el connection string.
-2. Crea un **Web Service** en [Render](https://render.com) con:
-   - **Root Directory:** `vault-api`
-   - **Build Command:** `npm ci --include=dev && npm run build`
-   - **Start Command:** `npm start`
-3. Configura `NODE_ENV=production`, `DB_TYPE=neon`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_ORIGIN` y `TRUST_PROXY=1`.
-4. Desde tu máquina, con el `.env` apuntando a Neon, ejecuta `npm run db:push`.
-5. Crea el usuario inicial con `ALLOW_REGISTRATION=true` y vuelve a `false` después.
+> No ejecutes `drizzle-kit push` en cada build de Render. El cambio de esquema es una operación manual para evitar modificar datos en cada despliegue.
 
-> [!IMPORTANT]
-> `npm run db:push` es un paso manual. No lo agregues al build de Render: `drizzle-kit push` puede modificar el esquema y no debe ejecutarse en cada deploy.
+Consulta la [guía detallada de la API y el despliegue](vault-api/README.md).
 
-La guía detallada de variables, endpoints y despliegue está en **[vault-api/README.md](vault-api/README.md)**.
+## Limitaciones conocidas
 
-## Scripts
-
-| Comando | Qué hace |
-|---|---|
-| `npm run dev` | Arranca la API con recarga en caliente (`tsx watch`). |
-| `npm run build` | Compila TypeScript a `dist/`. |
-| `npm start` | Ejecuta la API compilada. |
-| `npm run db:push` | Sincroniza el esquema con la base de datos. |
-| `npm run db:generate` | Genera migraciones de Drizzle. |
-| `npm run db:migrate` | Aplica migraciones existentes. |
-| `npm test` | Ejecuta la suite una vez. |
-| `npm run test:watch` | Ejecuta la suite en modo watch. |
-
-## Limitaciones
-
-| Limitación | Detalle |
-|---|---|
-| **Sin recuperación** | No existe "olvidé mi contraseña". La bóveda no se puede descifrar sin la contraseña maestra. |
-| **Pensado para un usuario** | El registro se desactiva después de crear la cuenta inicial; no es un servicio multiusuario. |
-| **Mismo origen** | El frontend y la API deben compartir origen para que la cookie `SameSite=Strict` funcione. |
-| **Carpetas legado** | `html5/` y `Otros/` no reciben los cambios de seguridad; no las uses para desplegar. |
-| **Migración manual** | Los cambios de esquema requieren `npm run db:push` antes del despliegue. |
+- No hay recuperación de la contraseña maestra.
+- El registro está pensado para una cuenta personal; no es un servicio multiusuario.
+- Frontend y API deben compartir origen para la cookie de sesión.
+- `html5/` y `Otros/` son versiones anteriores sin las mejoras actuales de seguridad.
+- Los cambios de esquema requieren aplicar `npm run db:push` manualmente.
 
 ---
 
 <div align="center">
-  <sub>Hecho con foco en privacidad · truquini</sub>
+  <sub>Diseñado para mantener tus accesos organizados y bajo tu control · truquini</sub>
 </div>

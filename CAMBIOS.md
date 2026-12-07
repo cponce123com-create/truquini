@@ -218,3 +218,16 @@ El smoke test de Fase 2 comprobó:
   análisis, reutilizándolos para detectar cuentas y relaciones.
 - Se corrige el orden de prioridad de recomendaciones para que las alertas
   críticas aparezcan antes que las sugerencias y avisos.
+
+---
+
+# Fase 5 — Renovación visual y navegación
+
+- Se agrupa la navegación en Tu bóveda, Explorar y Organizar y revisar, con
+  etiquetas más claras para encontrar accesos y correos vinculados.
+- La lista principal adopta filas compactas con búsqueda y filtros por tipo y
+  estado de conexión, adecuados para decenas de correos y sus cuentas.
+- Se actualizan jerarquía tipográfica, contraste, espaciado y superficies, y se
+  conserva visible el estado de sincronización y las acciones de seguridad.
+- En pantallas pequeñas la navegación abre como panel lateral y se cierra al
+  seleccionar una sección; exportar sigue disponible como botón de icono.

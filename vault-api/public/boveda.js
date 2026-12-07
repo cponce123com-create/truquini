@@ -76,6 +76,7 @@ document.getElementById('btn-toggle-panel').addEventListener('click', () => {
     tabs.classList.remove('collapsed');
     main.classList.remove('panel-hidden');
   }
+  document.getElementById('btn-toggle-panel').setAttribute('aria-expanded', String(!panelCollapsed));
   
   // Guardar preferencia en localStorage
   localStorage.setItem('panelCollapsed', panelCollapsed);
@@ -89,13 +90,13 @@ document.getElementById('btn-toggle-panel').addEventListener('click', () => {
 // Restaurar estado del panel al cargar
 window.addEventListener('load', () => {
   const savedState = localStorage.getItem('panelCollapsed');
-  if (savedState === 'true') {
-    panelCollapsed = true;
-    const tabs = document.querySelector('.tabs');
-    const main = document.querySelector('.main');
-    tabs.classList.add('collapsed');
-    main.classList.add('panel-hidden');
-  }
+  const isSmallScreen = window.matchMedia('(max-width: 760px)').matches;
+  panelCollapsed = isSmallScreen ? true : savedState === 'true';
+  const tabs = document.querySelector('.tabs');
+  const main = document.querySelector('.main');
+  tabs.classList.toggle('collapsed', panelCollapsed);
+  main.classList.toggle('panel-hidden', panelCollapsed);
+  document.getElementById('btn-toggle-panel').setAttribute('aria-expanded', String(!panelCollapsed));
 });
 
 
@@ -1064,8 +1065,12 @@ document.getElementById('btn-save').addEventListener('click', async () => {
 // ============================================================
 document.querySelectorAll('.tab').forEach(tab=>{
   tab.addEventListener('click', ()=>{
-    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t=>{
+      t.classList.remove('active');
+      t.removeAttribute('aria-current');
+    });
     tab.classList.add('active');
+    tab.setAttribute('aria-current', 'page');
     const target = tab.dataset.tab;
     if(target !== 'graph' && simulation) simulation.stop();
     document.getElementById('view-list').classList.toggle('hidden', target!=='list');
@@ -1079,6 +1084,15 @@ document.querySelectorAll('.tab').forEach(tab=>{
     if(target==='categories') renderCategories();
     if(target==='todos') renderTodos();
     if(target==='recommend') renderRecommendations();
+    if(window.matchMedia('(max-width: 760px)').matches){
+      const tabs = document.querySelector('.tabs');
+      const main = document.querySelector('.main');
+      tabs.classList.add('collapsed');
+      main.classList.add('panel-hidden');
+      panelCollapsed = true;
+      document.getElementById('btn-toggle-panel').setAttribute('aria-expanded', 'false');
+      localStorage.setItem('panelCollapsed', 'true');
+    }
   });
 });
 
@@ -1125,6 +1139,8 @@ function renderList(){
   const grid = document.getElementById('card-grid');
   const search = document.getElementById('search-input').value.toLowerCase().trim();
   const catFilter = document.getElementById('filter-category').value;
+  const kindFilter = document.getElementById('filter-kind').value;
+  const linkFilter = document.getElementById('filter-links').value;
   const linkCounts = new Map();
   VAULT.links.forEach(link=>{
     linkCounts.set(link.from, (linkCounts.get(link.from) || 0) + 1);
@@ -1136,16 +1152,27 @@ function renderList(){
     ...VAULT.accounts.map(a=>({...a, type:'account'}))
   ];
 
+  if(kindFilter) items = items.filter(i => i.type === kindFilter);
   if(catFilter) items = items.filter(i => (i.category||'otro')===catFilter);
+  if(linkFilter === 'linked') items = items.filter(i => linkCounts.has(i.id));
+  if(linkFilter === 'unlinked') items = items.filter(i => !linkCounts.has(i.id));
   if(search){
     items = items.filter(i=>{
       const hay = [i.name, i.address, i.username, i.url, i.notes].filter(Boolean).join(' ').toLowerCase();
       return hay.includes(search);
     });
   }
+  items.sort((a,b)=>{
+    const nameA = (a.type === 'email' ? a.address : a.name) || '';
+    const nameB = (b.type === 'email' ? b.address : b.name) || '';
+    return nameA.localeCompare(nameB, 'es', { sensitivity:'base' });
+  });
+
+  const countEl = document.getElementById('list-count');
+  if(countEl) countEl.textContent = `${items.length} ${items.length === 1 ? 'elemento' : 'elementos'}`;
 
   if(items.length===0){
-    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">No hay cuentas que coincidan. Usa "+ Cuenta" arriba para agregar la primera.</div>`;
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">No hay resultados con estos filtros. Prueba otra búsqueda o cambia los filtros.</div>`;
     return;
   }
 
@@ -1154,7 +1181,7 @@ function renderList(){
     const label = isEmail ? item.address : item.name;
     const cat = isEmail ? 'correo' : (item.category||'otro');
     const col = colorFor(cat);
-    const sub1 = isEmail ? 'Correo' : (item.username||'—');
+    const sub1 = isEmail ? 'Correo principal' : (item.username||'Sin usuario');
     const linkedCount = linkCounts.get(item.id) || 0;
     return `
       <div class="acc-card" data-id="${escapeHtml(item.id)}" data-kind="${item.type}">
@@ -1162,8 +1189,8 @@ function renderList(){
           <div class="acc-card-name"><span class="swatch" style="background:${safeColor(col)}"></span>${escapeHtml(label)}</div>
           <span class="badge">${escapeHtml(nameForCategory(cat))}</span>
         </div>
-        <div class="acc-card-row"><span>Usuario</span><span>${escapeHtml(sub1)}</span></div>
-        <div class="acc-card-row"><span>Conexiones</span><span>${linkedCount}</span></div>
+        <div class="acc-card-row"><span>${isEmail ? 'Tipo' : 'Usuario'}</span><span>${escapeHtml(sub1)}</span></div>
+        <div class="acc-card-row"><span>Vínculos</span><span>${linkedCount}</span></div>
       </div>`;
   }).join('');
 
@@ -1183,6 +1210,8 @@ document.getElementById('search-input').addEventListener('input', ()=>{
   }, 100);
 });
 document.getElementById('filter-category').addEventListener('change', renderList);
+document.getElementById('filter-kind').addEventListener('change', renderList);
+document.getElementById('filter-links').addEventListener('change', renderList);
 
 function cap(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
 function escapeHtml(s){

@@ -33,6 +33,7 @@
 | 📦 **Autosave serializado** | Los guardados se encolan para que una respuesta lenta no reemplace una versión más nueva. |
 | 🛡️ **Superficie mínima** | Helmet, CORS restringido, cookies `httpOnly`, límites por IP y `Cache-Control: no-store` en la API. |
 | 📉 **Sincronización eficiente** | Los cambios cercanos se agrupan en una sola escritura; los recursos estáticos usan caché del navegador. |
+| ⚡ **Interfaz fluida** | El grafo, las recomendaciones y el buscador evitan recorridos y repintados repetidos. |
 
 ## Stack
 

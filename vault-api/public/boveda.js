@@ -1067,6 +1067,7 @@ document.querySelectorAll('.tab').forEach(tab=>{
     document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
     tab.classList.add('active');
     const target = tab.dataset.tab;
+    if(target !== 'graph' && simulation) simulation.stop();
     document.getElementById('view-list').classList.toggle('hidden', target!=='list');
     document.getElementById('view-graph').classList.toggle('hidden', target!=='graph');
     document.getElementById('view-tree').classList.toggle('hidden', target!=='tree');
@@ -1124,6 +1125,11 @@ function renderList(){
   const grid = document.getElementById('card-grid');
   const search = document.getElementById('search-input').value.toLowerCase().trim();
   const catFilter = document.getElementById('filter-category').value;
+  const linkCounts = new Map();
+  VAULT.links.forEach(link=>{
+    linkCounts.set(link.from, (linkCounts.get(link.from) || 0) + 1);
+    if(link.to !== link.from) linkCounts.set(link.to, (linkCounts.get(link.to) || 0) + 1);
+  });
 
   let items = [
     ...VAULT.emails.map(e=>({...e, type:'email', category:'correo'})),
@@ -1149,7 +1155,7 @@ function renderList(){
     const cat = isEmail ? 'correo' : (item.category||'otro');
     const col = colorFor(cat);
     const sub1 = isEmail ? 'Correo' : (item.username||'—');
-    const linkedCount = countLinksFor(item.id);
+    const linkedCount = linkCounts.get(item.id) || 0;
     return `
       <div class="acc-card" data-id="${escapeHtml(item.id)}" data-kind="${item.type}">
         <div class="acc-card-top">
@@ -1168,11 +1174,14 @@ function renderList(){
   });
 }
 
-function countLinksFor(id){
-  return VAULT.links.filter(l=>l.from===id||l.to===id).length;
-}
-
-document.getElementById('search-input').addEventListener('input', renderList);
+let listSearchTimer = null;
+document.getElementById('search-input').addEventListener('input', ()=>{
+  if(listSearchTimer !== null) clearTimeout(listSearchTimer);
+  listSearchTimer = setTimeout(()=>{
+    listSearchTimer = null;
+    renderList();
+  }, 100);
+});
 document.getElementById('filter-category').addEventListener('change', renderList);
 
 function cap(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
@@ -2302,6 +2311,13 @@ let currentZoom = d3.zoomIdentity;
 function slugCat(c){ return (c||'otro').toLowerCase().replace(/[^a-z0-9]+/g,'-'); }
 
 function renderGraph(){
+  // Las simulaciones D3 conservan referencias a nodos y callbacks. Detener la
+  // anterior antes de reconstruir SVG evita trabajo y memoria acumulados al
+  // cambiar de pestaña o redimensionar la ventana.
+  if(simulation){
+    simulation.on('tick', null).stop();
+    simulation = null;
+  }
   const svg = d3.select('#graph-svg');
   svg.selectAll('*').remove();
   const wrap = document.getElementById('graph-wrap');
@@ -2339,10 +2355,11 @@ function renderGraph(){
   };
 
   const nodesData = getAllNodes().map(n=>({...n}));
+  const nodeIds = new Set(nodesData.map(n=>n.id));
   // d3.forceLink necesita las claves "source"/"target"; nuestros links usan "from"/"to",
   // así que las espejamos acá (sin esto, el grafo crasheaba apenas existía una relación).
   const linksData = VAULT.links
-    .filter(l => nodesData.find(n=>n.id===l.from) && nodesData.find(n=>n.id===l.to))
+    .filter(l => nodeIds.has(l.from) && nodeIds.has(l.to))
     .map(l=>({...l, source:l.from, target:l.to}));
 
   if(nodesData.length===0){
@@ -2509,9 +2526,14 @@ function renderLegend(cats){
   `).join('');
 }
 
+let viewResizeTimer = null;
 window.addEventListener('resize', ()=>{
-  if(!document.getElementById('view-graph').classList.contains('hidden')) renderGraph();
-  if(!document.getElementById('view-tree').classList.contains('hidden')) renderTree();
+  if(viewResizeTimer !== null) clearTimeout(viewResizeTimer);
+  viewResizeTimer = setTimeout(()=>{
+    viewResizeTimer = null;
+    if(!document.getElementById('view-graph').classList.contains('hidden')) renderGraph();
+    if(!document.getElementById('view-tree').classList.contains('hidden')) renderTree();
+  }, 140);
 });
 
 // ============================================================
@@ -2695,7 +2717,30 @@ function renderTree(){
 
 function generateRecommendations() {
   const recs = [];
-  var i, j, k, a, e, l, key, nameNorm, aNorm, emailUser, other, links, owners, linkedIds;
+  var i, j, k, a, e, key, emailUser, owners, links;
+
+  // Indexar una vez las relaciones evita volver a recorrer toda la bóveda por
+  // cada cuenta, correo o recomendación cuando el usuario abre esta pestaña.
+  var outgoingLinks = new Map();
+  var ownerLinksByAccount = new Map();
+  var linkedPairs = new Set();
+  var nodesById = new Map();
+  VAULT.emails.forEach(function(email) {
+    nodesById.set(email.id, { ...email, type: 'email', name: email.address });
+  });
+  VAULT.accounts.forEach(function(account) {
+    nodesById.set(account.id, { ...account, type: 'account' });
+  });
+  VAULT.links.forEach(function(link) {
+    if (!outgoingLinks.has(link.from)) outgoingLinks.set(link.from, []);
+    outgoingLinks.get(link.from).push(link);
+    linkedPairs.add(link.from + '\u0000' + link.to);
+    linkedPairs.add(link.to + '\u0000' + link.from);
+    if (link.type === 'owner') {
+      if (!ownerLinksByAccount.has(link.to)) ownerLinksByAccount.set(link.to, []);
+      ownerLinksByAccount.get(link.to).push(link);
+    }
+  });
 
   // --- 1. Duplicate account names (mismo nombre Y misma categoría) ---
   var dupKeyMap = {};
@@ -2711,9 +2756,9 @@ function generateRecommendations() {
     if (group.length > 1) {
       owners = [];
       for (j = 0; j < group.length; j++) {
-        links = VAULT.links.filter(function(l) { return l.to === group[j].id && l.type === 'owner'; });
+        links = ownerLinksByAccount.get(group[j].id) || [];
         for (k = 0; k < links.length; k++) {
-          var ownerEmail = findNodeById(links[k].from);
+          var ownerEmail = nodesById.get(links[k].from);
           if (ownerEmail && ownerEmail.type === 'email') owners.push(ownerEmail.address);
         }
       }
@@ -2731,42 +2776,39 @@ function generateRecommendations() {
   }
 
   // --- 2. Similar names (substring) across accounts (misma categoría) ---
-  var accList = VAULT.accounts;
-  for (i = 0; i < accList.length; i++) {
-    for (j = i + 1; j < accList.length; j++) {
-      nameNorm = accList[i].name.toLowerCase().trim();
-      aNorm = accList[j].name.toLowerCase().trim();
-      if (nameNorm !== aNorm && (nameNorm.includes(aNorm) || aNorm.includes(nameNorm))) {
-        // Solo sugerir si son de la misma categoría
-        if ((accList[i].category || 'otro') !== (accList[j].category || 'otro')) continue;
-        var already = false;
-        for (k = 0; k < recs.length; k++) {
-          if (recs[k].type === 'similar_accounts') {
-            var ids = recs[k].items.map(function(it) { return it.id; });
-            if (ids.indexOf(accList[i].id) >= 0 && ids.indexOf(accList[j].id) >= 0) { already = true; break; }
-          }
-        }
-        if (!already) {
+  var accountsByCategory = new Map();
+  VAULT.accounts.forEach(function(account) {
+    var category = account.category || 'otro';
+    if (!accountsByCategory.has(category)) accountsByCategory.set(category, []);
+    accountsByCategory.get(category).push({ account: account, normalizedName: account.name.toLowerCase().trim() });
+  });
+  accountsByCategory.forEach(function(categoryAccounts) {
+    for (i = 0; i < categoryAccounts.length; i++) {
+      for (j = i + 1; j < categoryAccounts.length; j++) {
+        var first = categoryAccounts[i];
+        var second = categoryAccounts[j];
+        if (first.normalizedName !== second.normalizedName &&
+            (first.normalizedName.includes(second.normalizedName) || second.normalizedName.includes(first.normalizedName))) {
           recs.push({
             type: 'similar_accounts',
             severity: 'suggestion',
             icon: '\uD83D\uDD0D',
-            title: 'Nombres similares: "' + accList[i].name + '" y "' + accList[j].name + '"',
+            title: 'Nombres similares: "' + first.account.name + '" y "' + second.account.name + '"',
             desc: 'Estas cuentas tienen nombres parecidos y son de la misma categor\u00EDa. Verifica si son el mismo servicio y consolida.',
             items: [
-              { id: accList[i].id, name: accList[i].name, type: 'account' },
-              { id: accList[j].id, name: accList[j].name, type: 'account' }
+              { id: first.account.id, name: first.account.name, type: 'account' },
+              { id: second.account.id, name: second.account.name, type: 'account' }
             ]
           });
         }
       }
     }
-  }
+  });
 
   // --- 3. Orphan emails (no linked accounts) ---
   for (i = 0; i < VAULT.emails.length; i++) {
     e = VAULT.emails[i];
-    links = VAULT.links.filter(function(l) { return l.from === e.id; });
+    links = outgoingLinks.get(e.id) || [];
     if (links.length === 0) {
       recs.push({
         type: 'orphan_email',
@@ -2782,7 +2824,7 @@ function generateRecommendations() {
   // --- 4. Unlinked accounts (no owner email) ---
   for (i = 0; i < VAULT.accounts.length; i++) {
     a = VAULT.accounts[i];
-    links = VAULT.links.filter(function(l) { return l.to === a.id && l.type === 'owner'; });
+    links = ownerLinksByAccount.get(a.id) || [];
     if (links.length === 0) {
       recs.push({
         type: 'unlinked_account',
@@ -2804,20 +2846,9 @@ function generateRecommendations() {
       a = VAULT.accounts[j];
       var aUser = (a.username || '').toLowerCase().trim();
       if (aUser && (aUser.indexOf(emailUser) >= 0 || emailUser.indexOf(aUser) >= 0)) {
-        var isLinked = VAULT.links.some(function(l) {
-          return (l.from === e.id && l.to === a.id) || (l.from === a.id && l.to === e.id);
-        });
+        var isLinked = linkedPairs.has(e.id + '\u0000' + a.id);
         if (!isLinked && aUser.length > 2) {
-          // Check not already suggested
-          var alreadySuggested = false;
-          for (k = 0; k < recs.length; k++) {
-            if (recs[k].type === 'suggest_link') {
-              var recIds = recs[k].items.map(function(it) { return it.id; });
-              if (recIds.indexOf(e.id) >= 0 && recIds.indexOf(a.id) >= 0) { alreadySuggested = true; break; }
-            }
-          }
-          if (!alreadySuggested) {
-            recs.push({
+          recs.push({
               type: 'suggest_link',
               severity: 'suggestion',
               icon: '\uD83D\uDCAC',
@@ -2827,8 +2858,7 @@ function generateRecommendations() {
                 { id: e.id, name: e.address, type: 'email' },
                 { id: a.id, name: a.name, type: 'account' }
               ]
-            });
-          }
+          });
         }
       }
     }
@@ -2851,9 +2881,9 @@ function generateRecommendations() {
       // Get unique owner emails
       var ownerSet = {};
       for (j = 0; j < group.length; j++) {
-        links = VAULT.links.filter(function(l) { return l.to === group[j].id && l.type === 'owner'; });
+        links = ownerLinksByAccount.get(group[j].id) || [];
         for (k = 0; k < links.length; k++) {
-          var owner = findNodeById(links[k].from);
+          var owner = nodesById.get(links[k].from);
           if (owner && owner.type === 'email') ownerSet[owner.address] = true;
         }
       }
@@ -2891,9 +2921,9 @@ function generateRecommendations() {
       // Get accounts linked to each
       var linkedAccounts = {};
       for (j = 0; j < emails.length; j++) {
-        links = VAULT.links.filter(function(l) { return l.from === emails[j].id; });
+        links = outgoingLinks.get(emails[j].id) || [];
         for (k = 0; k < links.length; k++) {
-          var target = findNodeById(links[k].to);
+          var target = nodesById.get(links[k].to);
           if (target && target.type === 'account') {
             if (!linkedAccounts[target.name]) linkedAccounts[target.name] = [];
             linkedAccounts[target.name].push(emails[j].address);
@@ -2920,7 +2950,7 @@ function generateRecommendations() {
   // Sort: warnings first, then suggestions, then info
   recs.sort(function(a, b) {
     var order = { warning: 0, suggestion: 1, info: 2 };
-    return (order[a.severity] || 99) - (order[b.severity] || 99);
+    return (order[a.severity] ?? 99) - (order[b.severity] ?? 99);
   });
 
   return recs;

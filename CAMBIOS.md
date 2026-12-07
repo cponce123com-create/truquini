@@ -200,3 +200,21 @@ El smoke test de Fase 2 comprobó:
 - Las instrucciones de instalación y build usan `npm ci --include=dev` para
   respetar el lockfile y asegurar que TypeScript esté disponible durante el
   build.
+
+---
+
+# Fase 4 — Rendimiento en la interfaz
+
+- El grafo detiene la simulación anterior antes de volver a dibujarse y pausa
+  su física cuando se cambia a otra pestaña.
+- Los redimensionamientos del grafo y del árbol se agrupan en una actualización
+  después de 140 ms, evitando reconstrucciones repetidas durante el ajuste de
+  la ventana.
+- El filtrado de enlaces del grafo usa un conjunto de IDs en vez de buscar cada
+  extremo recorriendo todos los nodos.
+- El listado calcula las conexiones en una pasada y agrupa el repintado del
+  buscador en ventanas de 100 ms.
+- Las recomendaciones construyen índices de nodos y enlaces una vez por
+  análisis, reutilizándolos para detectar cuentas y relaciones.
+- Se corrige el orden de prioridad de recomendaciones para que las alertas
+  críticas aparezcan antes que las sugerencias y avisos.

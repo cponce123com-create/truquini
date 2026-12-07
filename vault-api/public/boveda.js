@@ -39,6 +39,9 @@ const KDF_MAX_ITERATIONS = 2000000;
 // peticiones se completen fuera de orden y dejen una versión vieja.
 let saveChain = Promise.resolve();
 let autosavePending = 0;
+let autosaveTimer = null;
+let pendingAutosaveSnapshot = null;
+const AUTOSAVE_DEBOUNCE_MS = 900;
 let autosaveFailed = false;
 let isLocking = false;
 let saveBlockedByConflict = false;
@@ -655,6 +658,7 @@ function clearSensitiveDom(){
 
 function lockVault(){
   clearAutoLock();
+  discardPendingAutosave();
   MASTER_KEY = null;
   MASTER_SALT = null;
   MASTER_KDF = null;
@@ -735,6 +739,9 @@ async function requestLock(reason = 'manual', options = {}){
     }
   }
 
+  // Enviar el último snapshot antes de impedir nuevos guardados. El timer de
+  // debounce aún no cuenta como petición pendiente, por eso se fuerza aquí.
+  flushAutosave();
   isLocking = true;
   clearAutoLock();
   if (reason === 'inactividad') {
@@ -841,7 +848,16 @@ function makeConflictError(){
   return err;
 }
 
+function discardPendingAutosave(){
+  if (autosaveTimer !== null) {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = null;
+  }
+  pendingAutosaveSnapshot = null;
+}
+
 function handleConflict(data = {}){
+  discardPendingAutosave();
   saveBlockedByConflict = true;
   if (Number.isInteger(data.version)) conflictServerVersion = data.version;
   autosaveFailed = true;
@@ -897,6 +913,7 @@ function showConflictModal(data = {}){
     // evitar el aviso de beforeunload por el conflicto ya reconocido.
     autosaveFailed = false;
     autosavePending = 0;
+    discardPendingAutosave();
     window.location.reload();
   });
 
@@ -978,23 +995,40 @@ function enqueueSave(task){
 }
 
 // ============================================================
-// AUTOSAVE: persist every change (add/edit/delete/link) to the
-// server immediately, instead of only on "Exportar .vault".
+// AUTOSAVE: persist each logical change after a short debounce instead of
+// requiring the user to rely only on "Exportar .vault".
 // ============================================================
-function autosave(){
-  if(!LOGGED_IN_USER || isLocking || saveBlockedByConflict) return; // local-only, locking or unresolved conflict: nothing to sync
-  // Capturamos el estado actual antes de encolar. Si mientras tanto se bloquea
-  // la bóveda, la tarea no puede cifrar un VAULT vacío por accidente.
-  const snapshot = JSON.stringify(VAULT);
-  enqueueSave(async () => {
+function flushAutosave(){
+  if (autosaveTimer !== null) {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = null;
+  }
+  if (pendingAutosaveSnapshot === null || !LOGGED_IN_USER || saveBlockedByConflict) return null;
+
+  const snapshot = pendingAutosaveSnapshot;
+  pendingAutosaveSnapshot = null;
+  return enqueueSave(async () => {
     if(!MASTER_KEY || !MASTER_SALT) throw new Error('Bóveda bloqueada');
     const fileObj = await encryptVault(snapshot);
     await syncVault(fileObj);
   }).catch(() => {});
 }
 
+function autosave(){
+  if(!LOGGED_IN_USER || isLocking || saveBlockedByConflict) return; // local-only, locking or unresolved conflict: nothing to sync
+  // Agrupa cambios cercanos y conserva solo el snapshot más reciente. Así una
+  // ráfaga de acciones no produce varias escrituras completas consecutivas.
+  pendingAutosaveSnapshot = JSON.stringify(VAULT);
+  setSyncStatus('⏳ Cambios pendientes…', 'Los cambios se sincronizarán en breve', 'pending');
+  if (autosaveTimer !== null) clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(() => {
+    autosaveTimer = null;
+    flushAutosave();
+  }, AUTOSAVE_DEBOUNCE_MS);
+}
+
 window.addEventListener('beforeunload', (event)=>{
-  if(LOGGED_IN_USER && (autosavePending > 0 || autosaveFailed)){
+  if(LOGGED_IN_USER && (autosavePending > 0 || pendingAutosaveSnapshot !== null || autosaveFailed)){
     event.preventDefault();
     event.returnValue = '';
   }
@@ -1012,7 +1046,9 @@ document.getElementById('btn-save').addEventListener('click', async () => {
     return;
   }
   try {
-    await enqueueSave(async () => {
+    const pendingSave = flushAutosave();
+    if (pendingSave) await pendingSave;
+    else await enqueueSave(async () => {
       const fileObj = await encryptVault();
       await syncVault(fileObj);
     });

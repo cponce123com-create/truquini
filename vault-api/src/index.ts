@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import compression from "compression";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import authRoutes from "./routes/auth.js";
@@ -23,6 +24,18 @@ for (const varName of requiredEnvVars) {
 }
 
 const app = express();
+
+// Compress HTML/JS/CSS and other static assets to reduce outbound bandwidth.
+// Ciphertext in API bodies is effectively random and does not compress well,
+// so skip it to avoid spending CPU for negligible savings.
+app.use(
+  compression({
+    filter(req, res) {
+      if (req.path.startsWith("/api/")) return false;
+      return compression.filter(req, res);
+    },
+  })
+);
 
 // Render (y la mayoría de PaaS) sitúan un proxy delante de la app. Sin esto,
 // express-rate-limit usa la IP del proxy y todos los clientes comparten límite.
@@ -75,9 +88,13 @@ app.use(express.json({ limit: "6mb" }));
 // Serve static frontend (single index.html at /)
 app.use(
   express.static("public", {
+    // HTML remains uncached so deploys take effect immediately. Static assets
+    // are revalidated at most hourly, avoiding repeated transfers on reopen.
     setHeaders(res, filePath) {
       if (filePath.endsWith("index.html")) {
         res.setHeader("Cache-Control", "no-store");
+      } else if (/\.(?:js|css|svg|png|ico|webp|woff2?)$/i.test(filePath)) {
+        res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
       }
     },
   })

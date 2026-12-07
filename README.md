@@ -31,7 +31,8 @@
 | 🕒 **Auto-bloqueo** | Tras 15 minutos de inactividad se limpian la clave, el DOM y los datos sensibles de la memoria. |
 | ⚔️ **Sin sobrescrituras** | Cada guardado exige `baseVersion`. Si otra pestaña/dispositivo guardó antes, la API responde `409` y no pisa cambios. |
 | 📦 **Autosave serializado** | Los guardados se encolan para que una respuesta lenta no reemplace una versión más nueva. |
-| 🛡️ **Superficie mínima** | Helmet, CORS restringido, cookies `httpOnly`, rate limiting y `Cache-Control: no-store` en la API. |
+| 🛡️ **Superficie mínima** | Helmet, CORS restringido, cookies `httpOnly`, límites por IP y `Cache-Control: no-store` en la API. |
+| 📉 **Sincronización eficiente** | Los cambios cercanos se agrupan en una sola escritura; los recursos estáticos usan caché del navegador. |
 
 ## Stack
 
@@ -257,7 +258,7 @@ La combinación recomendada es **Render + Neon**, sirviendo el frontend desde la
 1. Crea una base en [Neon](https://neon.tech) y copia el connection string.
 2. Crea un **Web Service** en [Render](https://render.com) con:
    - **Root Directory:** `vault-api`
-   - **Build Command:** `npm install && npm run build`
+   - **Build Command:** `npm ci --include=dev && npm run build`
    - **Start Command:** `npm start`
 3. Configura `NODE_ENV=production`, `DB_TYPE=neon`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_ORIGIN` y `TRUST_PROXY=1`.
 4. Desde tu máquina, con el `.env` apuntando a Neon, ejecuta `npm run db:push`.

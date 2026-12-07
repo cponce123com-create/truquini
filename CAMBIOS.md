@@ -181,5 +181,22 @@ El smoke test de Fase 2 comprobó:
   fusionar manualmente.
 - `better-sqlite3` sigue como dependencia de producción; podría pasar a
   `optionalDependencies` para facilitar el deploy.
-- No se hizo commit/push: no hay git instalado ni credenciales de GitHub en
-  este entorno. La entrega es la carpeta/zip local.
+- Las fases 1 y 2 se entregaron como cambios locales antes de conectarse al
+  repositorio.
+
+---
+
+# Fase 3 — Optimización de consumo
+
+- El autosave agrupa las acciones que ocurren dentro de 900 ms y guarda solo
+  el snapshot más reciente de esa ráfaga. Guardar manualmente y bloquear la
+  bóveda fuerzan el envío del snapshot pendiente.
+- Los recursos estáticos reciben caché del navegador por una hora; `index.html`
+  y las respuestas `/api` mantienen `no-store`.
+- Se activa compresión HTTP para HTML, JavaScript, CSS e imágenes vectoriales.
+  Se omite `/api`, donde el blob cifrado no se comprime de forma útil.
+- Se agregan límites de 300 lecturas y 120 escrituras de bóveda por IP cada
+  15 minutos. Login y registro conservan sus límites existentes.
+- Las instrucciones de instalación y build usan `npm ci --include=dev` para
+  respetar el lockfile y asegurar que TypeScript esté disponible durante el
+  build.

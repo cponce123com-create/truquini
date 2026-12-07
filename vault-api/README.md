@@ -29,7 +29,7 @@ vault-api/
 │   │   └── index.ts         # Conexión Neon / SQLite
 │   ├── middleware/
 │   │   ├── auth.ts          # Verificación de JWT desde cookie
-│   │   └── rateLimit.ts     # Rate limiting para login
+│   │   └── rateLimit.ts     # Rate limiting para login y bóveda
 │   ├── routes/
 │   │   ├── auth.ts          # /api/auth/*
 │   │   └── vault.ts         # /api/vault/*
@@ -61,7 +61,7 @@ vault-api/
 cd vault-api
 cp .env.example .env
 # Editar .env con los valores reales
-npm install
+npm ci --include=dev
 npm run db:push    # Crea/actualiza las tablas (paso manual, una vez)
 npm run dev        # Arranca en modo desarrollo (tsx watch)
 ```
@@ -85,7 +85,7 @@ modifique datos en producción durante un deploy.
 3. Configurar:
    - **Root Directory**: `vault-api`
    - **Runtime**: Node
-   - **Build Command**: `npm install && npm run build`
+   - **Build Command**: `npm ci --include=dev && npm run build`
    - **Start Command**: `npm start`
    - **Plan**: Free
 
@@ -204,6 +204,9 @@ El `PUT` es un **upsert atómico con control optimista**:
   autosaves pendientes, espera a que termine la cola antes de limpiar el
   estado. Los timers retrasados en background se compensan al recuperar
   `focus`/visibilidad.
+- **Autosave agrupado:** los cambios realizados dentro de 900 ms se agrupan en
+  una sola escritura del blob cifrado. Al bloquear o pulsar Guardar, se fuerza
+  el envío inmediato del último snapshot pendiente.
 - **Conflictos:** si dos pestañas/dispositivos guardan a la vez, el segundo
   recibe 409. El cliente conserva su copia local, bloquea más guardados y
   ofrece descargarla en `.vault` o recargar la versión del servidor. No hay
@@ -223,8 +226,9 @@ El `PUT` es un **upsert atómico con control optimista**:
   comparación dummy para reducir diferencias de tiempo.
 - El JWT viaja en cookie `httpOnly`, `secure` (en prod), `sameSite=strict`.
   La verificación y la rotación están restringidas a `HS256`.
-- Rate limiting en login: 10 intentos por IP cada 15 minutos. `TRUST_PROXY`
-  debe configurarse para que la IP sea la del cliente y no la del proxy.
+- Rate limiting por IP: login (10 intentos), lecturas de bóveda (300) y
+  escrituras (120) cada 15 minutos. `TRUST_PROXY` debe configurarse para que la
+  IP sea la del cliente y no la del proxy.
 - CORS solo acepta el `FRONTEND_ORIGIN` configurado.
 - Helmet.js para cabeceras HTTP de seguridad.
 - Las respuestas de `/api` y `index.html` llevan `Cache-Control: no-store`.

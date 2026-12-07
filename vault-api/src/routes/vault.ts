@@ -2,14 +2,12 @@ import { Router, type Request, type Response } from "express";
 import { eq, sql } from "drizzle-orm";
 import { db, vaultBlobs } from "../db/index.js";
 import { authMiddleware } from "../middleware/auth.js";
+import { vaultReadLimiter, vaultWriteLimiter } from "../middleware/rateLimit.js";
 
 const router = Router();
 
-// All vault routes require authentication
-router.use(authMiddleware);
-
 // GET /api/vault — retrieve the encrypted blob for the authenticated user
-router.get("/", async (req: Request, res: Response): Promise<void> => {
+router.get("/", vaultReadLimiter, authMiddleware, async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = req.user!.userId;
 
@@ -41,7 +39,7 @@ router.get("/", async (req: Request, res: Response): Promise<void> => {
 });
 
 // PUT /api/vault — create or update the encrypted blob
-router.put("/", async (req: Request, res: Response): Promise<void> => {
+router.put("/", vaultWriteLimiter, authMiddleware, async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = req.user!.userId;
     const { salt, iv, data, kdf, baseVersion } = req.body;

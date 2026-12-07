@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bóveda de credenciales</title>
+<title>Truquini — Bóveda cifrada</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="shortcut icon" href="favicon.ico">
 <style>
@@ -20,6 +20,7 @@
   body{display:flex;flex-direction:column;}
   button{font-family:inherit;cursor:pointer;}
   input,select,textarea{font-family:inherit;}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 
   /* ---------- Layout shells ---------- */
   .screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;}
@@ -86,6 +87,7 @@
   }
   .tabs.collapsed{transform:translateX(-100%);width:0;}
   .tab{
+    position:relative;
     padding:12px 16px;font-size:13.5px;color:var(--text-secondary);border-right:3px solid transparent;border-bottom:none;
     cursor:pointer;user-select:none;white-space:nowrap;transition:background 0.15s,color 0.15s;
   }
@@ -500,6 +502,131 @@
     .topbar{padding:12px 14px;}
     .tabs{padding:0 14px;}
   }
+
+  /* Truquini interface refresh: quieter surfaces, clearer hierarchy, denser vault rows. */
+  :root{
+    --bg:#0b1017; --panel:#111923; --panel2:#172230; --border:#273342; --border-strong:#3b4b60;
+    --text:#edf2f7; --text-secondary:#a9b5c4; --text-muted:#7f8c9b;
+    --accent:#84a7ff; --accent-dim:#25395f; --success:#58d6ad;
+    --radius:12px; --radius-lg:18px;
+  }
+  body{background:radial-gradient(ellipse at 50% -25%,rgba(79,111,171,.13),transparent 46%),var(--bg);}
+  .topbar{
+    min-height:68px;padding:10px 22px;background:rgba(13,19,27,.94);border-color:rgba(132,151,173,.15);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  }
+  .brand{gap:11px;font-size:15px;letter-spacing:.01em;}
+  .brand-dot{width:10px;height:10px;box-shadow:0 0 0 4px rgba(88,214,173,.1);}
+  .brand-copy{display:flex;flex-direction:column;gap:2px;}
+  .brand-copy strong{font-size:14px;line-height:1.1;}
+  .brand-copy small{font-size:10.5px;line-height:1.1;color:var(--text-muted);font-weight:400;letter-spacing:.025em;}
+  .topbar-right{align-items:center;gap:7px;}
+  .topbar-right .btn{min-height:36px;}
+  #btn-add-account{background:var(--accent);border-color:var(--accent);color:#101722;font-weight:700;}
+  #btn-add-account:hover{background:#a1baff;}
+  #btn-save{background:rgba(88,214,173,.1);border-color:rgba(88,214,173,.28);color:#9cebd0;}
+  #sync-indicator{padding:0 8px;}
+  .tabs{
+    top:68px;height:calc(100vh - 68px);width:252px;padding:20px 12px 16px;gap:2px;
+    background:#0e151e;border-right:1px solid rgba(132,151,173,.15);
+  }
+  .nav-section-label{
+    padding:18px 12px 7px;color:#738196;font-size:9.5px;font-weight:750;letter-spacing:.13em;
+  }
+  .nav-section-label:first-child{padding-top:4px;}
+  .tab{
+    display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:9px 12px;
+    border:0;border-radius:10px;border-right:0;background:transparent;color:#a8b4c3;
+    text-align:left;font-size:13px;font-weight:520;transition:background .16s,color .16s,transform .16s;
+  }
+  .tab:hover{background:rgba(153,174,199,.08);color:var(--text);transform:translateX(1px);}
+  .tab.active{background:rgba(132,167,255,.13);color:#dce6ff;font-weight:650;}
+  .tab.active::before{content:"";position:absolute;left:0;width:3px;height:23px;border-radius:0 4px 4px 0;background:var(--accent);}
+  .tab-icon{width:20px;flex:none;text-align:center;font-size:15px;opacity:.9;}
+  .sidebar-note{
+    margin:auto 5px 0;padding:13px;border:1px solid rgba(132,151,173,.14);border-radius:12px;
+    background:rgba(23,34,48,.52);color:var(--text-muted);font-size:10.5px;line-height:1.55;
+  }
+  .sidebar-note strong{display:block;margin-bottom:3px;color:#bdc9d8;font-size:11px;}
+  .main{margin-left:252px;margin-top:68px;padding:28px clamp(18px,3vw,42px) 54px;}
+  .main.panel-hidden{margin-left:0;}
+  .stats{gap:10px;margin-bottom:24px;}
+  .stat{min-width:128px;padding:12px 15px;background:rgba(17,25,35,.8);border-color:rgba(132,151,173,.14);}
+  .stat .num{font-size:19px;letter-spacing:-.025em;}
+  .stat .lbl{font-size:10.5px;letter-spacing:.025em;}
+  .view-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 18px;}
+  .view-heading h1{margin:0;font-size:24px;line-height:1.2;letter-spacing:-.035em;font-weight:700;}
+  .view-heading p{margin:6px 0 0;color:var(--text-secondary);font-size:12.5px;line-height:1.5;}
+  .view-heading-count{color:var(--text-muted);font-size:11px;white-space:nowrap;}
+  .vault-toolbar{
+    display:grid;grid-template-columns:minmax(220px,1fr) repeat(3,minmax(145px,185px));gap:8px;
+    margin-bottom:14px;padding:10px;background:rgba(17,25,35,.72);border:1px solid rgba(132,151,173,.14);border-radius:14px;
+  }
+  .search-input,.vault-toolbar select{
+    min-height:42px;border-radius:10px;background:#0e151e;border-color:#2a394a;color:var(--text);
+  }
+  .search-input{padding:10px 13px;font-size:13px;}
+  .vault-toolbar select{padding:9px 11px;font-size:11.5px;}
+  .search-input::placeholder{color:#728093;}
+  .card-grid{display:flex;flex-direction:column;gap:6px;}
+  .acc-card{
+    position:relative;display:grid;grid-template-columns:minmax(230px,1.3fr) minmax(150px,.8fr) minmax(120px,.55fr);
+    align-items:center;gap:12px;min-height:64px;padding:10px 15px;background:rgba(17,25,35,.78);
+    border-color:rgba(132,151,173,.13);border-radius:12px;
+  }
+  .acc-card::before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:2px;border-radius:2px;background:transparent;}
+  .acc-card:hover{background:#141f2b;border-color:rgba(132,167,255,.35);}
+  .acc-card:hover::before{background:var(--accent);}
+  .acc-card-top{grid-column:1;grid-row:1/3;justify-content:flex-start;margin:0;min-width:0;}
+  .acc-card-name{min-width:0;font-size:13px;}
+  .acc-card-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .swatch{width:8px;height:8px;}
+  .badge{padding:3px 8px;font-size:9px;text-transform:uppercase;letter-spacing:.055em;}
+  .acc-card-row{min-width:0;justify-content:space-between;gap:12px;margin:0;font-size:10.5px;}
+  .acc-card-row span:first-child{color:#8593a3;}
+  .acc-card-row span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 11px var(--font);color:#d2dbe6;}
+  .acc-card-row:nth-of-type(2){grid-column:2;grid-row:1;}
+  .acc-card-row:nth-of-type(3){grid-column:3;grid-row:1;}
+  .empty-state{background:rgba(17,25,35,.5);}
+  .btn{border-radius:10px;}
+  .modal-overlay{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+  .modal{background:#111923;border-color:#314052;box-shadow:0 24px 80px rgba(0,0,0,.48);}
+  .field input,.field select,.field textarea{background:#0d141d;border-color:#2b3949;}
+  .graph-hint,.legend{border-color:rgba(132,151,173,.16);}
+  .gnode .halo{animation:none;opacity:.16;}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;}}
+  @media (max-width:900px){
+    .vault-toolbar{grid-template-columns:minmax(200px,1fr) repeat(2,minmax(140px,1fr));}
+    .vault-toolbar #filter-links{grid-column:2/4;}
+    .acc-card{grid-template-columns:minmax(190px,1fr) minmax(120px,.8fr) minmax(110px,.6fr);}
+  }
+  @media (max-width:760px){
+    .topbar{min-height:62px;padding:8px 12px;gap:7px;}
+    .brand-copy small{display:none;}
+    .topbar-right{gap:5px;}
+    .topbar-right .btn{min-height:34px;padding:6px 9px;font-size:11px;}
+    #btn-export{width:36px;padding:6px;font-size:0;}
+    #btn-export::before{content:"⬇";font-size:14px;}
+    #sync-indicator{max-width:110px;overflow:hidden;font-size:10px!important;}
+    .tabs{top:62px;height:calc(100dvh - 62px);width:min(84vw,270px);z-index:55;box-shadow:16px 0 38px rgba(0,0,0,.35);}
+    .tabs.collapsed{width:min(84vw,270px);}
+    .main,.main.panel-hidden{margin:0;padding:20px 14px 40px;}
+    .main{margin-top:62px;}
+    .stats{gap:7px;margin-bottom:18px;}
+    .stat{flex:1;min-width:calc(50% - 7px);padding:10px 12px;}
+    .view-heading h1{font-size:21px;}
+    .view-heading p{font-size:11.5px;}
+    .vault-toolbar{grid-template-columns:1fr 1fr;padding:8px;}
+    .vault-toolbar .search-input{grid-column:1/3;}
+    .vault-toolbar #filter-category{grid-column:1/3;}
+    .vault-toolbar #filter-links{grid-column:1/3;}
+    .acc-card{grid-template-columns:1fr auto;gap:8px 12px;padding:12px;}
+    .acc-card-top{grid-column:1/3;grid-row:auto;}
+    .acc-card-row:nth-of-type(2){grid-column:1;grid-row:auto;}
+    .acc-card-row:nth-of-type(3){grid-column:2;grid-row:auto;}
+    .acc-card-row{justify-content:flex-start;}
+    .acc-card-row span:last-child{max-width:42vw;}
+  }
 </style>
 </head>
 <body>
@@ -508,8 +635,8 @@
   <div class="screen" id="login-screen">
     <div class="lock-card">
       <div class="lock-icon">🔐</div>
-      <h1>Bóveda de credenciales</h1>
-      <p>Inicia sesión en el servidor para sincronizar tu bóveda.</p>
+      <h1>Truquini</h1>
+      <p>Tu espacio seguro para correos, cuentas y contraseñas.</p>
       <div class="lock-input-row">
         <input type="text" id="login-api-url" placeholder="URL del servidor (ej: http://localhost:3000)">
       </div>
@@ -563,36 +690,57 @@
   <div id="app-screen">
     <div class="topbar">
       <div class="topbar-left">
-        <div class="brand"><span class="brand-dot"></span> Bóveda de credenciales</div>
+        <button class="btn btn-sm" id="btn-toggle-panel" title="Mostrar/ocultar navegación" aria-label="Mostrar u ocultar navegación">☰</button>
+        <div class="brand"><span class="brand-dot"></span><span class="brand-copy"><strong>Truquini</strong><small>Bóveda cifrada personal</small></span></div>
       </div>
       <div class="topbar-right">
-        <button class="btn btn-sm" id="btn-toggle-panel" title="Mostrar/ocultar panel">☰</button>
-        <button class="btn btn-sm" id="btn-add-account" title="Agregar cuenta o correo">+ Nuevo</button>
+        <button class="btn btn-sm" id="btn-add-account" title="Agregar correo o cuenta">+ Agregar</button>
         <button class="btn btn-sm" id="btn-save">💾 Guardar</button>
-        <button class="btn btn-sm" id="btn-export">⬇ Exportar .vault</button>
+        <button class="btn btn-sm" id="btn-export" title="Exportar archivo de bóveda" aria-label="Exportar archivo de bóveda">⬇ Exportar .vault</button>
         <span id="sync-indicator" style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:4px;"></span>
         <button class="btn btn-sm btn-danger" id="btn-lock" title="La bóveda se bloquea automáticamente tras 15 minutos de inactividad">Bloquear</button>
       </div>
     </div>
 
-    <div class="tabs">
-      <div class="tab active" data-tab="list">Lista</div>
-      <div class="tab" data-tab="graph">Mapa de relaciones</div>
-      <div class="tab" data-tab="tree">Vista árbol</div>
-      <div class="tab" data-tab="categories">Categorías</div>
-      <div class="tab" data-tab="todos">Pendientes</div>
-      <div class="tab" data-tab="recommend">Recomendaciones</div>
-    </div>
+    <nav class="tabs" aria-label="Navegación principal">
+      <div class="nav-section-label">TU BÓVEDA</div>
+      <button type="button" class="tab active" data-tab="list" aria-current="page"><span class="tab-icon" aria-hidden="true">▤</span><span>Todos los accesos</span></button>
+      <button type="button" class="tab" data-tab="tree"><span class="tab-icon" aria-hidden="true">✉</span><span>Correos y vínculos</span></button>
+
+      <div class="nav-section-label">EXPLORAR</div>
+      <button type="button" class="tab" data-tab="graph"><span class="tab-icon" aria-hidden="true">⌘</span><span>Mapa de relaciones</span></button>
+
+      <div class="nav-section-label">ORGANIZAR Y REVISAR</div>
+      <button type="button" class="tab" data-tab="categories"><span class="tab-icon" aria-hidden="true">▦</span><span>Categorías</span></button>
+      <button type="button" class="tab" data-tab="todos"><span class="tab-icon" aria-hidden="true">☑</span><span>Pendientes</span></button>
+      <button type="button" class="tab" data-tab="recommend"><span class="tab-icon" aria-hidden="true">✦</span><span>Revisar bóveda</span></button>
+
+      <div class="sidebar-note"><strong>Privacidad primero</strong>El contenido se cifra en este dispositivo antes de sincronizarse.</div>
+    </nav>
 
     <div class="main">
       <div class="stats" id="stats-row"></div>
 
       <!-- LIST VIEW -->
       <div id="view-list">
-        <div class="toolbar">
-          <input class="search-input" id="search-input" placeholder="Buscar por servicio, usuario, correo...">
+        <div class="view-heading">
+          <div><h1>Todos los accesos</h1><p>Encuentra tus correos, cuentas y las conexiones entre ellos.</p></div>
+          <div class="view-heading-count" id="list-count" aria-live="polite"></div>
+        </div>
+        <div class="vault-toolbar">
+          <input class="search-input" id="search-input" placeholder="Buscar correo, servicio, usuario o URL…" aria-label="Buscar en todos los accesos">
           <select class="filter" id="filter-category">
             <option value="">Todas las categorías</option>
+          </select>
+          <select class="filter" id="filter-kind" aria-label="Filtrar por tipo">
+            <option value="">Correos y cuentas</option>
+            <option value="email">Solo correos</option>
+            <option value="account">Solo cuentas</option>
+          </select>
+          <select class="filter" id="filter-links" aria-label="Filtrar por conexiones">
+            <option value="">Todas las conexiones</option>
+            <option value="linked">Con vínculos</option>
+            <option value="unlinked">Sin vínculos</option>
           </select>
         </div>
         <div class="card-grid" id="card-grid"></div>
@@ -600,6 +748,7 @@
 
       <!-- GRAPH VIEW -->
       <div id="view-graph" class="hidden">
+        <div class="view-heading"><div><h1>Mapa de relaciones</h1><p>Explora cómo se conectan tus correos y cuentas.</p></div></div>
         <div id="graph-wrap">
           <svg id="graph-svg"></svg>
           <div class="legend" id="graph-legend"></div>
@@ -614,6 +763,7 @@
 
       <!-- TREE VIEW -->
       <div id="view-tree" class="hidden">
+        <div class="view-heading"><div><h1>Correos y vínculos</h1><p>Abre un correo para revisar las cuentas que tienes asociadas.</p></div></div>
         <div class="tree-toolbar">
           <input class="search-input" id="tree-search" placeholder="Buscar correo o cuenta para ubicarla...">
           <button class="btn btn-sm" id="tree-expand-all">Expandir todo</button>
@@ -629,6 +779,7 @@
 
       <!-- CATEGORIES VIEW -->
       <div id="view-categories" class="hidden">
+        <div class="view-heading"><div><h1>Categorías</h1><p>Ordena los servicios por tipo o propósito.</p></div></div>
         <div class="toolbar">
           <div style="flex:1;font-size:13px;color:var(--text-secondary);">
             Crea, edita o borra las categorías que usarás al guardar cuentas (Render, Neon, Cloudinary, etc.)
@@ -640,6 +791,7 @@
 
       <!-- NOTES / PENDIENTES VIEW -->
       <div id="view-todos" class="hidden">
+        <div class="view-heading"><div><h1>Pendientes</h1><p>Reúne cambios de contraseña y tareas de seguridad.</p></div></div>
         <div class="toolbar">
           <select id="todos-filter">
             <option value="pending">Pendientes</option>
@@ -654,6 +806,7 @@
 
       <!-- RECOMMENDATIONS VIEW -->
       <div id="view-recommend" class="hidden">
+        <div class="view-heading"><div><h1>Revisar bóveda</h1><p>Detecta duplicados, relaciones faltantes y oportunidades para ordenar.</p></div></div>
         <div class="rec-actions">
           <button class="btn btn-sm" id="btn-reanalyze" title="Volver a analizar">⟳ Re-analizar</button>
           <span class="rec-summary" id="rec-summary"></span>

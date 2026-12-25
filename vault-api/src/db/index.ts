@@ -1,42 +1,68 @@
 import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
-import Database from "better-sqlite3";
-import { drizzle as drizzleSqlite } from "drizzle-orm/better-sqlite3";
-import * as sqliteSchema from "./schema.js";
-import * as pgSchema from "./schema-pg.js";
+import { drizzle as drizzleNeon } from "drizzle-orm/neon-http";
+import { sql } from "drizzle-orm";
+import * as schema from "./schema.js";
 
 /**
- * Simplified DB client interface covering only the methods we use.
- * SQLite and Neon/Postgres Drizzle instances have incompatible type signatures,
- * so this provides documented type safety while allowing union assignment.
+ * DB_TYPE=neon  (producción) usa Neon por HTTP.
+ * DB_TYPE=local (desarrollo y pruebas) usa PGlite: el mismo Postgres, embebido.
  */
-interface DbClient {
-  select: (...args: any[]) => any;
-  insert: (...args: any[]) => any;
-  update: (...args: any[]) => any;
-  delete: (...args: any[]) => any;
-}
-
 const DB_TYPE = process.env.DB_TYPE || "neon";
 
-let db: DbClient;
+type Db = ReturnType<typeof drizzleNeon<typeof schema>>;
 
-if (DB_TYPE === "sqlite") {
-  const sqlite = new Database("vault.db");
-  sqlite.pragma("journal_mode = WAL");
-  sqlite.pragma("foreign_keys = ON");
-  db = drizzleSqlite(sqlite, { schema: sqliteSchema });
-} else {
-  const DATABASE_URL = process.env.DATABASE_URL;
-  if (!DATABASE_URL) {
-    throw new Error("DATABASE_URL environment variable is required for Neon mode");
+async function connect(): Promise<Db> {
+  if (DB_TYPE === "local") {
+    const { PGlite } = await import("@electric-sql/pglite");
+    const { drizzle } = await import("drizzle-orm/pglite");
+    const dir = process.env.LOCAL_DB_DIR; // sin valor = solo en memoria
+    // Ambos controladores comparten la API que usamos (select/insert/delete/execute).
+    return drizzle(new PGlite(dir), { schema }) as unknown as Db;
   }
-  const sql = neon(DATABASE_URL);
-  db = drizzle(sql, { schema: pgSchema });
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("Falta la variable de entorno DATABASE_URL");
+  return drizzleNeon(neon(url), { schema });
 }
 
-const schema = DB_TYPE === "sqlite" ? sqliteSchema : pgSchema;
-export const users = schema.users;
-export const vaultBlobs = schema.vaultBlobs;
+export const db = await connect();
+export const { users, vaultBlobs, vaultVersions } = schema;
 
-export { db };
+/**
+ * Prepara la base al arrancar. Solo AGREGA lo que falte: nunca borra ni cambia
+ * columnas existentes, así que es seguro repetirlo en cada arranque.
+ */
+const PREPARACION = [
+  sql`CREATE TABLE IF NOT EXISTS users (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    username text NOT NULL UNIQUE,
+    password_hash text NOT NULL,
+    created_at timestamp NOT NULL DEFAULT now()
+  )`,
+  sql`CREATE TABLE IF NOT EXISTS vault_blobs (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    salt text NOT NULL,
+    iv text NOT NULL,
+    data text NOT NULL,
+    version integer NOT NULL DEFAULT 1,
+    updated_at timestamp NOT NULL DEFAULT now()
+  )`,
+  sql`ALTER TABLE vault_blobs ADD COLUMN IF NOT EXISTS kdf text`,
+  sql`ALTER TABLE vault_blobs ADD COLUMN IF NOT EXISTS save_id text`,
+  sql`CREATE UNIQUE INDEX IF NOT EXISTS vault_blobs_user_id_unique ON vault_blobs (user_id)`,
+  sql`CREATE TABLE IF NOT EXISTS vault_versions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    salt text NOT NULL,
+    iv text NOT NULL,
+    data text NOT NULL,
+    kdf text,
+    version integer NOT NULL,
+    saved_at timestamp NOT NULL
+  )`,
+  sql`CREATE UNIQUE INDEX IF NOT EXISTS vault_versions_user_version_unique ON vault_versions (user_id, version)`,
+];
+
+export async function prepareDatabase(): Promise<void> {
+  for (const paso of PREPARACION) await db.execute(paso);
+}

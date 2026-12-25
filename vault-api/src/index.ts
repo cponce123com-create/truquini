@@ -4,21 +4,19 @@ import cors from "cors";
 import compression from "compression";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import authRoutes from "./routes/auth.js";
 import vaultRoutes from "./routes/vault.js";
+import { prepareDatabase } from "./db/index.js";
 
-// Validate required environment variables early
+// Variables imprescindibles: mejor fallar al arrancar que a medio guardado.
 const DB_TYPE = process.env.DB_TYPE || "neon";
-const requiredEnvVars: string[] = ["JWT_SECRET", "FRONTEND_ORIGIN", "PORT"];
-
-// DATABASE_URL is only required for Neon mode
-if (DB_TYPE !== "sqlite") {
-  requiredEnvVars.push("DATABASE_URL");
-}
-
-for (const varName of requiredEnvVars) {
-  if (!process.env[varName]) {
-    console.error(`FATAL: La variable de entorno ${varName} es requerida`);
+const requeridas = ["JWT_SECRET", "PORT", ...(DB_TYPE === "neon" ? ["DATABASE_URL"] : [])];
+for (const nombre of requeridas) {
+  if (!process.env[nombre]) {
+    console.error(`FATAL: falta la variable de entorno ${nombre}`);
     process.exit(1);
   }
 }
@@ -71,32 +69,37 @@ app.use(
   })
 );
 
-// CORS — only allow the configured frontend origin with credentials
-app.use(
-  cors({
-    origin: process.env.FRONTEND_ORIGIN,
-    credentials: true,
-  })
-);
+// La página y la API comparten origen, así que CORS solo hace falta si se
+// define FRONTEND_ORIGIN para usar otro dominio.
+if (process.env.FRONTEND_ORIGIN) {
+  app.use(cors({ origin: process.env.FRONTEND_ORIGIN, credentials: true }));
+}
 
 // Parse cookies (for JWT)
 app.use(cookieParser());
 
-// Parse JSON bodies — NEVER log vault request bodies
-app.use(express.json({ limit: "6mb" }));
+// El service worker lleva la huella de los archivos publicados: cuando algo
+// cambia, el navegador baja la versión nueva una sola vez; si no, no baja nada.
+const PUBLIC_DIR = path.resolve("public");
+const huella = crypto.createHash("sha256");
+for (const archivo of fs.readdirSync(PUBLIC_DIR, { recursive: true }).map(String).sort()) {
+  const ruta = path.join(PUBLIC_DIR, archivo);
+  if (fs.statSync(ruta).isFile()) huella.update(archivo).update(fs.readFileSync(ruta));
+}
+const VERSION = huella.digest("hex").slice(0, 12);
+const serviceWorker = fs
+  .readFileSync(path.join(PUBLIC_DIR, "sw.js"), "utf8")
+  .replaceAll("__VERSION__", VERSION);
 
-// Serve static frontend (single index.html at /)
+app.get("/sw.js", (_req, res) => {
+  res.type("application/javascript").setHeader("Cache-Control", "no-cache");
+  res.send(serviceWorker);
+});
+
 app.use(
-  express.static("public", {
-    // HTML remains uncached so deploys take effect immediately. Static assets
-    // are revalidated at most hourly, avoiding repeated transfers on reopen.
-    setHeaders(res, filePath) {
-      if (filePath.endsWith("index.html")) {
-        res.setHeader("Cache-Control", "no-store");
-      } else if (/\.(?:js|css|svg|png|ico|webp|woff2?)$/i.test(filePath)) {
-        res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
-      }
-    },
+  express.static(PUBLIC_DIR, {
+    // "no-cache" = guardar, pero preguntar si cambió (respuesta 304 sin cuerpo).
+    setHeaders: (res) => res.setHeader("Cache-Control", "no-cache"),
   })
 );
 
@@ -109,13 +112,15 @@ app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
-// Start server only if not in test or serverless environment
 if (!process.env.VITEST) {
   const PORT = parseInt(process.env.PORT!, 10);
-  app.listen(PORT, () => {
-    console.log(`vault-api corriendo en puerto ${PORT}`);
-    console.log(`  DB_TYPE: ${DB_TYPE}`);
-  });
+  // Si la base no responde al arrancar, el servidor sigue en pie: la página y
+  // la copia del dispositivo funcionan igual.
+  prepareDatabase()
+    .catch((err) => console.error("No se pudo preparar la base:", err?.cause?.message ?? err?.message))
+    .finally(() => {
+      app.listen(PORT, () => console.log(`Truquini ${VERSION} en el puerto ${PORT} (${DB_TYPE})`));
+    });
 }
 
 export default app;

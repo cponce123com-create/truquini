@@ -1,6 +1,9 @@
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 
+/** Duración de la sesión del servidor. La bóveda se bloquea aparte. */
+export const SESSION_DAYS = 7;
+
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {
   throw new Error("JWT_SECRET environment variable is required");
@@ -55,13 +58,13 @@ export function authMiddleware(
         const newToken = jwt.sign(
           { userId: payload.userId, username: payload.username, tokenIssuedAt: Date.now() },
           JWT_SECRET!,
-          { expiresIn: "30d", algorithm: "HS256" }
+          { expiresIn: `${SESSION_DAYS}d`, algorithm: "HS256" }
         );
         res.cookie("token", newToken, {
           httpOnly: true,
           secure: process.env.NODE_ENV !== "development",
           sameSite: "strict",
-          maxAge: 30 * 24 * 60 * 60 * 1000,
+          maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000,
           path: "/",
         });
       }

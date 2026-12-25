@@ -1,4 +1,35 @@
-# CAMBIOS — Fases 1 y 2 de seguridad
+# CAMBIOS
+
+## Versión 2.0 — Datos seguros y proyectos
+
+**Datos seguros**
+
+- Copia cifrada en el dispositivo (IndexedDB) y aplicación disponible sin servidor (service worker).
+- Bloquear, a mano o por tiempo, ya no descarta cambios sin subir.
+- Cada envío lleva un identificador: si la respuesta se pierde, no aparece un conflicto falso.
+- Si dos dispositivos cambian la bóveda, los cambios se combinan dato por dato.
+- Tabla `vault_versions` con historial y restauración.
+- Mínimo de 12 caracteres en todos los caminos y opción para cambiar la contraseña maestra.
+- La base se prepara sola al arrancar; ya no hace falta `db:push`.
+
+**Proyectos y vistas**
+
+- Nueva entidad `projects`. Las conexiones correo–cuenta pasan a dueño cuando no hay duda; el resto queda en «Por revisar».
+- Buscador único, fichas con Copiar y Abrir, carga rápida de proyectos.
+- Árbol por correo, servicio o proyecto; mapa centrado en un punto; diseño para celular.
+- Tener el mismo servicio en varios correos ya no se marca como duplicado.
+
+**Consumo y mantenimiento**
+
+- La aplicación se descarga una vez por versión y la bóveda solo cuando cambió.
+- Compresión opcional antes de cifrar (Ajustes). Actívala cuando ya no pienses volver a la versión 1: esa versión no puede leer una bóveda comprimida.
+- Dependencias al día, `package-lock.json` válido para npm 10, 11 y 12.
+- Pruebas y desarrollo con Postgres embebido, igual que en producción; se retira SQLite.
+- Se eliminan `html5/` y `Otros/`.
+
+---
+
+# Historial anterior — Fases 1 y 2 de seguridad
 
 Trabajo realizado sobre una **copia local** de `truquini`. La app local “Mis
 tareas” no se modificó. El frontend canónico es `vault-api/public/`; `html5/` y

@@ -1,4 +1,8 @@
 node_modules/
 dist/
 .env
-drizzle/
+.pgdata/
+*.db
+*.db-shm
+*.db-wal
+public/truquini-sin-conexion.html

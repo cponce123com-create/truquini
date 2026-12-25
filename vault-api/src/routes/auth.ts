@@ -1,16 +1,17 @@
-import { Router, type Request, type Response } from "express";
+import express, { Router, type Request, type Response } from "express";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { eq } from "drizzle-orm";
 import { db, users } from "../db/index.js";
 import { loginRateLimiter, registerLimiter } from "../middleware/rateLimit.js";
-import { authMiddleware, type AuthPayload } from "../middleware/auth.js";
+import { authMiddleware, SESSION_DAYS, type AuthPayload } from "../middleware/auth.js";
 
 const router = Router();
+router.use(express.json({ limit: "10kb" }));
 
 const JWT_SECRET = process.env.JWT_SECRET!;
 const BCRYPT_ROUNDS = 12;
-const JWT_EXPIRY = "30d";
+const JWT_EXPIRY = `${SESSION_DAYS}d` as const;
 // bcrypt solo usa los primeros 72 bytes de la contraseña.
 const MAX_PASSWORD_BYTES = 72;
 // Hash de referencia para que un usuario inexistente tarde lo mismo que uno real.
@@ -31,7 +32,7 @@ router.post(
         return;
       }
 
-      const { username, password } = req.body;
+      const { username, password } = req.body ?? {};
 
       // Validate input
       if (
@@ -100,7 +101,7 @@ router.post(
   loginRateLimiter,
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const { username, password } = req.body;
+      const { username, password } = req.body ?? {};
 
       if (
         !username ||
@@ -173,7 +174,7 @@ router.post(
         httpOnly: true,
         secure: process.env.NODE_ENV !== "development",
         sameSite: "strict",
-        maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days in ms
+        maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000,
         path: "/",
       });
 
